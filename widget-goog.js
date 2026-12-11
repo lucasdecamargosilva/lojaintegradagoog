@@ -107,6 +107,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
     (function() {
 
         function injectPLBadge() {
+            return; // 11/12/2026 (Lucas): nada do provador no rodapé da Goog
 
             try {
 
@@ -388,13 +389,13 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
             --c-surface: #f7f6f4;
 
-            --c-ink: #111111;
+            --c-ink: #1a3f3c;
 
             --c-muted: #999;
 
             --c-line: #e8e8e8;
 
-            --c-accent: #111111;
+            --c-accent: #1a3f3c;
 
             --c-danger: #cc3333;
 
@@ -446,13 +447,12 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
             background: transparent; color: var(--c-ink);
 
-            border: 1.5px solid var(--c-ink); border-radius: 0;
-
-            font-family: 'Work Sans', var(--font-body), sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+            border: 1.5px solid var(--c-ink); border-radius: 6px; flex: 0 0 100%; min-height: 48px;
+            font-family: Outfit, var(--font-body), sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: uppercase;
 
             cursor: pointer; transition: background 0.25s, color 0.25s;
 
-            margin-top: 18px; margin-bottom: 10px; box-sizing: border-box;
+            margin: 0 0 10px; box-sizing: border-box;
 
         }
 
@@ -2034,21 +2034,25 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
     function init() {
 
-        // --- KILL SWITCH: provador desativado temporariamente (Goog). REVERTER: trocar "if (true)" por "if (false)" ---
-
-        if (true) return;
 
 
 
-        // --- FILTRO DE CATEGORIA (HAT) ---
+        // --- FILTRO: só armação. A Goog também vende pulseira, colar, estojo, flanela, salva óculos, clip (11/12/2026) ---
 
         const productNameNormalized = (document.querySelector('h1.nome-produto,h1.titulo,.produto-nome h1,h1')?.innerText || document.title).toUpperCase();
 
-        if (false) { // filtro HAT desativado p/ Cicia
+        if (!/^\s*(ÓCULOS|OCULOS|ARMA[ÇC][ÃA]O)/.test(productNameNormalized)) return;
 
-            return;
-
-        }
+        // --- CHECAGEM DE PLANO (pl-plano-check): plano estourado + interruptor ligado => esconde o provador ---
+        try {
+            fetch('https://n8n.segredosdodrop.com/webhook/pl-plano-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dominio: location.hostname }) })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d || d.plan_limit !== true) return;
+                    var st = document.createElement('style'); st.id = 'pl-plan-limit-hide'; st.textContent = '#q-open-ia,.q-btn-trigger-ia,.q-btn-inline-provador,#q-modal-ia{display:none !important}'; document.head.appendChild(st);
+                })
+                .catch(function () {});
+        } catch (_) {}
 
 
 
@@ -2122,9 +2126,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
         // sem os de LI o botao caia no fallback fixo no canto da tela)
 
-        const imgContainers = ['.produtos-img', '.splide__track', '.splide',
-
-            '.js-product-slide', '.product-image-column', '.js-swiper-product', '[data-store^="product-image-"]', '.product__media-wrapper', '.product-gallery__media', '.product__media', '.product-image-main', '.product-media-container', '[data-media-id]', '.product__media-item', '.product-gallery', '.product-single__media', '.media-gallery'];
+        const imgContainers = ['.produtos-img', '.pswp-gallery'];   // só a galeria do produto
 
 
 
@@ -2198,9 +2200,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
                 if (!openBtn.isConnected) {
 
-                    openBtn.style.cssText = 'position:fixed;bottom:30px;right:20px;top:auto;z-index:100;';
-
-                    document.body.appendChild(openBtn);
+                    /* sem botão fixo no canto/rodapé (Lucas 11/12/2026): se não achar a galeria, fica só o botão acima do comprar */
 
                 }
 
@@ -2292,7 +2292,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
         if (buyBtn) {
 
-            buyBtn.parentNode.insertBefore(inlineBtn, buyBtn);
+            buyBtn.parentNode.insertBefore(inlineBtn, buyBtn.parentNode.firstChild);   // linha própria, acima da quantidade + comprar
 
         } else {
 
@@ -2392,7 +2392,8 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
             if (url.includes('awsli.com.br')) {
 
-                return url.replace(/\/\d{2,4}x\d{2,4}\//, '/1024x1024/');
+                // sempre 1024 (10x mais leve que o original) e com ?pl=1: sem isso o navegador reaproveita a cópia em cache sem CORS e o download falha
+                return url.split('?')[0].replace(/(awsli\.com\.br)(\/\d{2,4}x\d{2,4})?\//, '$1/1024x1024/') + '?pl=1';
 
             }
 
@@ -2408,7 +2409,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
             // Só a galeria do produto (slide a slide). A busca ampla (coluna inteira, qualquer swiper) é reserva
             // para tema sem galeria reconhecida — ela pegava banner/produto relacionado (Santi 20/10).
-            const gallerySelectors = '.js-product-slide, .product__media-item, .product-single__media, [data-media-id]';
+            const gallerySelectors = '.pswp-gallery .splide__slide:not(.splide__slide--clone), .js-product-slide, .product__media-item, .product-single__media, [data-media-id]';
             let possibleContainers = Array.from(document.querySelectorAll(gallerySelectors)).filter(c => c.querySelector('img'));
             if (!possibleContainers.length) possibleContainers = Array.from(document.querySelectorAll(containersSelectors));
 
@@ -2458,7 +2459,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
                 const lowerSrc = src.toLowerCase();
 
-                const invalidKeywords = ['provador', 'logo', 'provoulevou', 'icon', 'play', 'video', 'transparent', 'placeholder', 'blank', 'spacer'];
+                const invalidKeywords = ['provador', 'logo', 'provoulevou', 'icon', 'play', 'video', 'transparent', 'placeholder', 'blank', 'spacer', 'acompanha', 'prote-o-uv', 'lente-polarizada'];
 
                 if (invalidKeywords.some(kw => lowerSrc.includes(kw))) return;
 
@@ -2520,7 +2521,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
                 var u = s.getAttribute('data-largeimg') || s.getAttribute('data-mediumimg') || s.currentSrc || s.src;
 
-                if (u && !/data:image/.test(u)) return u;
+                if (u && !/data:image|\/acompanha|prote-o-uv|lente-polarizada/.test(u)) return upgradeImgUrl(u);   // arte da loja (o que acompanha, UV400) nunca vira referência
 
             }
 
@@ -3208,7 +3209,7 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
                 const used = Math.max(d.phone_count || 0, d.ip_count || 0, d.count || 0);
 
-                const restantes = Math.max(0, 4 - used);
+                const restantes = Math.max(0, (Number(d.limit) || 3) - used);
 
                 if (restantes > 0) {
 
