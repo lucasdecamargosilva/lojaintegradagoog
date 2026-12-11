@@ -2392,7 +2392,8 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
             if (url.includes('awsli.com.br')) {
 
-                return url.replace(/\/\d{2,4}x\d{2,4}\//, '/1024x1024/');
+                // sempre 1024 (10x mais leve que o original) e com ?pl=1: sem isso o navegador reaproveita a cópia em cache sem CORS e o download falha
+                return url.split('?')[0].replace(/(awsli\.com\.br)(\/\d{2,4}x\d{2,4})?\//, '$1/1024x1024/') + '?pl=1';
 
             }
 
