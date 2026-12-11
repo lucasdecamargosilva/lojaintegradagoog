@@ -1754,7 +1754,9 @@ setInterval(function(){var el=document.getElementById('q-step-error');if(!el)ret
 
         // (trazem preco + parcela + pix juntos), entao pegamos o primeiro valor.
 
-        var el = primeiroVisivel('.preco-promocional, .preco-venda, .destaque-preco');
+        // 11/12/2026: em promoção o preço riscado (<s class="preco-venda">) vem ANTES do promocional; com os seletores
+        // juntos o querySelectorAll devolvia o riscado (104,90 em vez de 73,43). Agora é um por vez, e riscado nunca vale.
+        var el = primeiroVisivel('.preco-promocional') || primeiroVisivel('.preco-venda:not(s):not(del)') || primeiroVisivel('.destaque-preco');
 
         if (el) {
 
